@@ -1,6 +1,6 @@
 // node tools/tune-hand.js [seconds]   Looks for the two placings of the hand in which the fingers reach every place they
-// need, bend naturally and stay out of the cube. Put the result into GRIP in site/js/hands.js.
-globalThis.self = globalThis; require('../site/js/cube.js'); require('../site/vendor/hand.js'); const H = require('../site/js/hands.js');
+// need, bend naturally and stay out of the cube. Put the result into GRIP in docs/js/hands.js.
+globalThis.self = globalThis; require('../docs/js/cube.js'); require('../docs/vendor/hand.js'); const H = require('../docs/js/hands.js');
 const cases = { hold: [[null, 3, 1], ['U', 3, 1], ["U'", 3, 1], ['R', 3, 1], ["D'", 3, 1], ['Rw', 5, 1], ['2R', 5, 1], ['2U', 5, 1], ['3U', 5, 1], ["Dw'", 5, 1]], tip: [['F', 3, 1], ["F'", 3, 1], ["B'", 3, 1], ['Fw', 5, 1], ['3F', 5, 1], ["2B'", 5, 1]] };
 const palm = w => [[0.033, 0.0267, 0], [0.033, -0.02, -0.01], [0.034, -0.02, 0.012], [0.03, -0.01, 0.035], [0.035, 0.03, 0.02], [0.012, 0, 0.01], [0.015, 0.01, 0.03]].map(p => H.place(p, w)).reduce((s, p) => s + Math.max(0, Math.min(...p.map(v => 1.72 - Math.abs(v)))), 0);
 const arm = { hold: [0.12, -0.75, 0.65], tip: [0.12, 0.72, 0.69] };

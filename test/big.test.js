@@ -1,5 +1,5 @@
 // node test/big.test.js [count]   5x5: moves, validity, reduction and both finishes
-const assert = require('assert'), C = require('../site/js/cube.js'), B = require('../site/js/solver-big.js'), S = require('../site/js/solver-short.js'), L = require('../site/js/solver-beginner.js');
+const assert = require('assert'), C = require('../docs/js/cube.js'), B = require('../docs/js/solver-big.js'), S = require('../docs/js/solver-short.js'), L = require('../docs/js/solver-beginner.js');
 const N = +process.argv[2] || 60, done = C.solvedOf(5), { perm } = C.geometry(5);
 for (const m in perm) assert.equal(C.apply(C.apply(done, m), C.inverse(m)), done);
 assert.equal(C.applyAll(done, "Rw R'"), C.apply(done, '2R')); assert.equal(C.wings().length, 24);
@@ -18,7 +18,7 @@ const s = C.applyAll(done, C.scramble(60, Math.random, 5)), a = s.split(''); for
 t = Date.now(); assert.equal(C.repairSpins(a.join('')).state, s); console.log(`spin repair ok, ${Date.now() - t}ms`);
 const w = C.wings()[3], b = s.split(''); [b[w[0]], b[w[1]]] = [b[w[1]], b[w[0]]]; assert.equal(C.validate(b.join('')).code, 'piece'); 
 // at any point in a plan, a scan held yellow-up green-front must be accepted and recognised, slip or no slip
-const K = require('../site/js/checker.js'); let slow = 0, named = 0, tries = 0, mids = 0;
+const K = require('../docs/js/checker.js'); let slow = 0, named = 0, tries = 0, mids = 0;
 for (let i = 0; i < 8; i++) {
   const st = C.applyAll(done, C.scramble(60, Math.random, 5)), r = B.reduce(st), ms = r.groups.flatMap(g => g.moves).concat(S.solve(C.core(r.state), 60)); let q = st;
   ms.forEach((m, k) => { q = C.apply(q, m); const h = C.toHome(q); if (h.turns.length) mids++; assert(C.validate(h.state).ok, `step ${k}`); });

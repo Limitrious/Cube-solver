@@ -1,5 +1,5 @@
 // node test/find.test.js [cubes] [size] [comma list of kinds]   Finding a side anywhere in a wide, messy camera picture.
-const C = global.Cube = require('../site/js/cube.js'), S = require('../site/js/scan.js'), F = require('../site/js/find.js'), assert = require('assert');
+const C = global.Cube = require('../docs/js/cube.js'), S = require('../docs/js/scan.js'), F = require('../docs/js/find.js'), assert = require('assert');
 const N = +process.argv[2] || 6, W = 800, H = 450, rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
 const PAINT = { U: [235, 205, 40], R: [240, 105, 35], F: [15, 150, 75], D: [225, 228, 226], L: [180, 25, 38], B: [18, 70, 170] }, SKIN = [205, 150, 120];
 // o: size (share of the height), roll, slant, gap, fingers, clutter, blur, light, cast. letters null: no cube at all.

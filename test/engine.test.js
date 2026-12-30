@@ -1,6 +1,6 @@
 // node test/engine.test.js
 const assert = require('assert');
-const C = require('../site/js/cube.js'), S = require('../site/js/solver-short.js'), L = require('../site/js/solver-beginner.js'), K = require('../site/js/checker.js');
+const C = require('../docs/js/cube.js'), S = require('../docs/js/solver-short.js'), L = require('../docs/js/solver-beginner.js'), K = require('../docs/js/checker.js');
 const N = +process.argv[2] || 1500;
 const mk = (n) => C.applyAll(C.SOLVED, C.scramble(n));
 // cube

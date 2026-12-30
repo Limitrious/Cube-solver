@@ -1,6 +1,6 @@
 // node test/hands.test.js   Every move on both sizes: the pulling finger must touch the layer that turns and go its way,
 // holding fingers must keep off it, and no finger may pass through the cube.
-globalThis.self = globalThis; const assert = require('assert'), C = require('../site/js/cube.js'), H = (require('../site/vendor/hand.js'), require('../site/js/hands.js'));
+globalThis.self = globalThis; const assert = require('assert'), C = require('../docs/js/cube.js'), H = (require('../docs/vendor/hand.js'), require('../docs/js/hands.js'));
 const rot = ([x, y, z], ax, ay) => { [y, z] = [y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)]; return [x * Math.cos(ay) + z * Math.sin(ay), y, -x * Math.sin(ay) + z * Math.cos(ay)]; };
 // How deep the drawn hand goes into the cube as it stands: every corner of the hand's surface against each slab, the turning one turned.
 const S = H.surface(), out = new Float32Array(S.n * 3);

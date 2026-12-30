@@ -2,6 +2,8 @@
 
 Scan your cube with a camera, then follow the solution on a 3D cube, one move at a time. Works for the 3x3 and the 5x5.
 
+**Try it: https://limitrious.github.io/Cube-solver**
+
 ## What it does
 
 - **Learn** teaches the layer-by-layer method and explains every step.
@@ -24,15 +26,15 @@ Pictures are read on your own device and never uploaded.
 
 ## Run it
 
-There is nothing to install or build. Download the project and open `site/index.html` in a browser.
+There is nothing to install or build. Download the project and open `docs/index.html` in a browser.
 
 To run it from a local server instead:
 
 ```
-npx http-server site
+npx http-server docs
 ```
 
-To put it online, upload the `site` folder to any static host. Browsers only allow the camera on `https`, `localhost` or a local file.
+The website is the `docs` folder, which GitHub Pages serves as it is. Browsers only allow the camera on `https`, `localhost` or a local file.
 
 ## Which way to hold the cube
 
@@ -53,9 +55,9 @@ npm run test:browser     # runs the whole site with a pretend camera
 
 | | |
 |---|---|
-| `site/` | The website: plain HTML, CSS and JavaScript |
-| `site/js/` | Solvers, cube scanning, 3D cube, hands and screens |
-| `site/vendor/` | Other people's work, kept local (see below) |
+| `docs/` | The website: plain HTML, CSS and JavaScript |
+| `docs/js/` | Solvers, cube scanning, 3D cube, hands and screens |
+| `docs/vendor/` | Other people's work, kept local (see below) |
 | `test/` | Tests |
 | `tools/` | Scripts that prepared the hand model. Not needed to run the site |
 

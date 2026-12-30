@@ -1,6 +1,6 @@
 // node test/scan.test.js [cubes]   Draws messy pictures of cubes (tilt, offset, glare, noise, colour casts,
 // clutter, stickerless) and measures how often squares are read right, with and without a person's help.
-const C = global.Cube = require('../site/js/cube.js'), S = require('../site/js/scan.js'), N = +process.argv[2] || 12, W = 480;
+const C = global.Cube = require('../docs/js/cube.js'), S = require('../docs/js/scan.js'), N = +process.argv[2] || 12, W = 480;
 const PAINTS = [{ U: [235, 205, 40], R: [240, 105, 35], F: [15, 150, 75], D: [225, 228, 226], L: [180, 25, 38], B: [18, 70, 170] }, { U: [230, 235, 50], R: [255, 125, 70], F: [60, 205, 90], D: [235, 235, 235], L: [225, 45, 60], B: [35, 120, 220] }];
 const rnd = (a, b) => a + Math.random() * (b - a);
 function picture(letters, n, o) {

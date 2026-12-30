@@ -1,4 +1,4 @@
-# Turns the rigged hand of @webxr-input-profiles/assets (generic-hand/right.glb, MIT) into site/vendor/hand.js,
+# Turns the rigged hand of @webxr-input-profiles/assets (generic-hand/right.glb, MIT) into docs/vendor/hand.js,
 # so the page can load it as a plain script, also from a local file. python3 -I tools/make-hand.py right.glb LICENSE.md
 import struct, json, base64, sys
 b = open(sys.argv[1], 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); data = b[28 + n:]
@@ -18,5 +18,5 @@ e = lambda raw: base64.b64encode(raw).decode()
 out = {'names': [x['name'] for x in bones], 'joints': [[round(v, 6) for v in x['translation']] for x in bones],
        'position': e(b''.join(struct.pack('<3f', *pos[i]) for i in keep)), 'bone': e(b''.join(struct.pack('<4B', *jo[i]) for i in keep)), 'weight': e(b''.join(struct.pack('<4B', *[round(v * 255) for v in we[i]]) for i in keep)), 'index': e(struct.pack('<%dH' % len(flat), *flat))}
 lic = open(sys.argv[2]).read().strip()
-open('site/vendor/hand.js', 'w').write('/* A rigged right hand, from the generic-hand model of WebXR Input Profiles (@webxr-input-profiles/assets 1.0.20).\n\n' + lic + '\n*/\nself.HAND_MODEL=' + json.dumps(out, separators=(',', ':')) + ';\n')
+open('docs/vendor/hand.js', 'w').write('/* A rigged right hand, from the generic-hand model of WebXR Input Profiles (@webxr-input-profiles/assets 1.0.20).\n\n' + lic + '\n*/\nself.HAND_MODEL=' + json.dumps(out, separators=(',', ':')) + ';\n')
 print(len(keep), 'points', len(flat) // 3, 'triangles')
