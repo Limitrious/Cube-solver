@@ -107,7 +107,7 @@
       scene.add(arrow);
     }
     function place() {
-      const w = holder.clientWidth || 1, h = holder.clientHeight || 1, d = (hands ? 14.2 : 11.6) * Math.max(1, 0.98 * h / w);
+      const w = holder.clientWidth || 1, h = holder.clientHeight || 1, d = (hands ? (h < 280 ? 12.2 : 14.2) : 11.6) * Math.max(1, 0.98 * h / w);
       cam.aspect = w / h; cam.updateProjectionMatrix();
       cam.position.set(Math.sin(view.az) * Math.cos(view.el) * d, Math.sin(view.el) * d, Math.cos(view.az) * Math.cos(view.el) * d);
       cam.lookAt(0, 0, 0); sun.position.copy(cam.position).add(new THREE.Vector3(-3, 6, 2));
@@ -134,7 +134,7 @@
     const resize = () => { gl.setSize(holder.clientWidth || 1, holder.clientHeight || 1); place(); drawArrow(); ask(); };
     const watcher = new ResizeObserver(resize); watcher.observe(holder);
 
-    const el = gl.domElement; el.style.touchAction = 'pan-y'; el.style.display = 'block';
+    const el = gl.domElement; el.style.touchAction = 'none'; el.style.display = 'block';
     el.addEventListener('pointerdown', e => { grab = { x: e.clientX, y: e.clientY, ...view }; spin = 0; el.setPointerCapture(e.pointerId); });
     el.addEventListener('pointermove', e => { if (!grab) return; const was = view.az; view = { az: grab.az - (e.clientX - grab.x) * 0.009, el: Math.max(-1.35, Math.min(1.35, grab.el + (e.clientY - grab.y) * 0.009)) }; spin = still.matches ? 0 : Math.max(-0.12, Math.min(0.12, view.az - was)); place(); drawArrow(); ask(); });
     for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { grab = null; ask(); });
