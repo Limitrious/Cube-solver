@@ -169,8 +169,7 @@
     return { gain: gain.map(g => +g.toFixed(3)) };
   }
   // If the camera has shifted since the paper, its correction can do harm. The middle square's colour is known, so ask it.
-  const helps = (rgb, side, gain) => typicalDist(feature(balance(rgb, gain)), side) <= typicalDist(feature(rgb), side) + 6;
 
-  root.Scan = { ORDER, balance, measureWhite, helps, Reader, classify, suggest, sample, locate, feature, dist };
+  root.Scan = { ORDER, balance, measureWhite, Reader, classify, suggest, sample, locate, feature, dist };
   if (typeof module !== 'undefined') module.exports = root.Scan;
 })(typeof self !== 'undefined' ? self : globalThis);

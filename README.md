@@ -17,8 +17,7 @@ Scan your cube with a camera, then follow the solution on a 3D cube, one move at
 
 | | |
 |---|---|
-| **Auto map** | Hold the cube up to the camera and show the six sides in any order, turned any way. It counts 3, 2, 1 and takes each one by itself (or press Scan now), then works out how they fit together. |
-| **Manual map** | Asks for one side at a time, and you check each one as you go. |
+| **Camera** | The site names a side by its middle colour: green, then orange, then blue and so on. Hold it any way up. It counts 3, 2, 1 and takes the picture (or press Scan now), then works out how the six sides fit together, and you check them all at the end. |
 
 You can also use photos, or paint the colours by hand. Any wrong square can be fixed with a tap. If the colours look off, hold up a sheet of white paper to set the white.
 
