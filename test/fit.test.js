@@ -17,4 +17,7 @@ for (const n of [3, 5]) for (const [name, o] of Object.entries({ clean: { noise:
   if (!o.bad) { assert.equal(wrong, 0); assert(none <= count * 0.02); }
 }
 for (const n of [3, 5]) { const r = F.assemble(shoot(C.solvedOf(n), { noise: 5, light: 0.2, cast: [1, 1, 1] })); assert.equal(r.found.length, 1); assert(C.isSolved(r.found[0].state)); }
+// Naming sides while the scan goes on: right for any order, a red that comes after an orange that looked red moves it over, and a second red is a stretch.
+for (let q = 0; q < 200; q++) { const o = [...C.FACES].sort(() => Math.random() - 0.5), mids = o.map(f => { const g = rnd(0.6, 1); return PAINT[f].map(v => v * g + rnd(-5, 5)); }); mids.forEach((_, i) => { const r = F.names(mids.slice(0, i + 1)); assert.deepEqual(r.names, o.slice(0, i + 1)); assert(Math.max(...r.off) <= 12); }); }
+assert.deepEqual(F.names([[200, 56, 41]]).names, ['L']); assert.deepEqual(F.names([[200, 56, 41], PAINT.L]).names, ['R', 'L']); assert(Math.max(...F.names([[200, 56, 41], PAINT.L]).off) <= 12); assert(Math.max(...F.names([PAINT.L, PAINT.L]).off) > 12); assert.deepEqual(F.names([]).names, []);
 console.log('all passed');

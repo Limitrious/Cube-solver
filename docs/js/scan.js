@@ -8,7 +8,8 @@
 (function (root) {
   'use strict';
   const Cube = root.Cube || require('./cube.js');
-  const ORDER = ['F', 'R', 'B', 'L', 'U', 'D'], F6 = Cube.FACES;
+  // Each side touches the one before it, so the cube only ever needs a quarter turn: tip, turn, turn, turn, tip.
+  const ORDER = ['U', 'F', 'R', 'B', 'L', 'D'], F6 = Cube.FACES;
   // A few looks per colour, as cameras see them: strong, pale and washed out.
   const TYPICAL = {
     U: [[225, 205, 40], [215, 225, 60], [240, 215, 90]], R: [[240, 110, 30], [255, 130, 60], [225, 95, 35]], F: [[20, 155, 80], [40, 175, 90], [60, 170, 70]],
@@ -31,13 +32,16 @@
   const typicalDist = (p, k) => Math.min(...TYPICAL_F[k].map(q => dist(p, q)));
   const median = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
 
+  // Clearly the look of another colour. A person can put any colour on any square, also when the picture itself was wrong,
+  // and nothing should be learned from that: green would look yellow from then on.
+  const clash = (f, k) => typicalDist(f, k) - Math.min(...[...F6].map(c => typicalDist(f, c))) > 25;
   class Reader {
-    constructor(learned) { this.learned = learned || {}; this.seen = {}; } // seen: colour -> {side: features}
+    constructor(learned) { this.learned = Object.fromEntries(Object.entries(learned || {}).filter(([k, f]) => TYPICAL[k] && !clash(f, k))); this.seen = {}; } // seen: colour -> {side: features}
     teach(side, colours, letters) {
       this.forget(side); const mid = (colours.length - 1) / 2;
       colours.forEach((c, i) => {
         const k = letters[i]; if (!TYPICAL[k]) return; const f = feature(c);
-        if (i === mid && typicalDist(f, k) > 38) return; // a logo on the middle square teaches nothing
+        if (clash(f, k) || (i === mid && typicalDist(f, k) > 38)) return; // a logo on the middle square teaches nothing either
         ((this.seen[k] ||= {})[side] ||= []).push(f);
       });
     }

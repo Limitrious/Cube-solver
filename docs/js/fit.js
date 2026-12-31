@@ -4,6 +4,7 @@
      found  every cube that fits: order[f] is the picture that is side f, turns[f] how many quarter turns clockwise it
             needs, changed the squares that had to be read differently. More than one means a person has to say.
      guess  the closest arrangement when nothing fits, in the same form
+   names(mids, learned) names sides by their middle squares while the scan is still going
    alike(a, b) says whether two pictures show the same side, however it was turned. */
 (function (root) {
   'use strict';
@@ -46,6 +47,14 @@
     const reader = new Scan.Reader(learned), mid = (shots[0].length - 1) / 2, cost = shots.map(s => Object.fromEntries(reader.rank(s[mid]))), out = [];
     const walk = (f, used, order, sum) => { if (f === 6) return out.push({ order, sum }); for (let i = 0; i < 6; i++) if (!(used >> i & 1)) walk(f + 1, used | 1 << i, [...order, i], sum + cost[i][F6[f]]); };
     walk(0, 0, [], 0); out.sort((a, b) => a.sum - b.sum); return out.slice(0, 4).filter(o => o.sum < out[0].sum + 40);
+  }
+
+  // The same for the middles of one to six sides: the best name for each when no two may share one, and off, how much worse
+  // that name fits than the colour each looks most like.
+  function names(mids, learned) {
+    const reader = new Scan.Reader(learned), rank = mids.map(m => reader.rank(m)), cost = rank.map(r => Object.fromEntries(r)); let best = { sum: Infinity, names: [] };
+    const walk = (i, got, sum) => { if (sum >= best.sum) return; if (i === mids.length) { best = { sum, names: got }; return; } for (const [f, d] of rank[i]) if (!got.includes(f)) walk(i + 1, [...got, f], sum + d); };
+    walk(0, [], 0); return { names: best.names, off: best.names.map((f, i) => cost[i][f] - rank[i][0][1]) };
   }
 
   function assemble(shots, learned) {
@@ -106,6 +115,6 @@
   function question(found) {
     const a = found[0].state.length / 6; let best = null; F6.forEach((f, i) => { const looks = new Map(); for (const c of found) { const s = c.state.slice(i * a, i * a + a); looks.set(s, (looks.get(s) || []).concat(c)); } const most = Math.max(...[...looks.values()].map(l => l.length)); if (looks.size > 1 && (!best || most < best.most || (most === best.most && 'FRL'.includes(f) && !'FRL'.includes(best.side)))) best = { side: f, looks, most }; }); return best;
   }
-  root.Fit = { assemble, fits, alike, spin, twice, question };
+  root.Fit = { assemble, names, fits, alike, spin, twice, question };
   if (typeof module !== 'undefined') module.exports = root.Fit;
 })(typeof self !== 'undefined' ? self : globalThis);

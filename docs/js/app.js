@@ -22,12 +22,11 @@
       if (old.size === 5) S.size = 5;
       const slots = old.slots || { 3: old }; // the first version only knew the 3x3
       for (const n of [3, 5]) { const o = slots[n]; if (!o || !Cube.isState(o.cube) || Cube.size(o.cube) !== n || !Cube.validate(o.cube).ok) continue; S.slots[n] = { cube: o.cube, practice: !!o.practice, lastPlayed: o.lastPlayed, plans: {} }; for (const m of ['learn', 'solve']) if (okPlan(o.plans?.[m], n)) S.slots[n].plans[m] = o.plans[m]; }
-      if (old.scan && old.scan.sides && ['new', 'check'].includes(old.scan.purpose) && Object.values(old.scan.sides).every(c => c.length === S.size ** 2) && Object.values(old.scan.read || {}).every(t => typeof t === 'string' && t.length === S.size ** 2 && /^[URFDLB?]+$/.test(t))) S.scan = { purpose: old.scan.purpose, sides: old.scan.sides, read: old.scan.read || {}, fixed: old.scan.fixed || {}, how: old.scan.how === 'photo' ? 'photo' : 'auto', review: !!old.scan.review, unsure: Object.fromEntries([...'URFDLB'].map(f => [f, (Array.isArray(old.scan.unsure?.[f]) ? old.scan.unsure[f] : []).filter(i => Number.isInteger(i) && i >= 0 && i < S.size ** 2)])), phase: 'start', loose: Array.isArray(old.scan.loose) ? old.scan.loose.filter(c => Array.isArray(c) && c.length === S.size ** 2 && c.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))).slice(0, 6) : [], tags: Array.isArray(old.scan.tags) ? old.scan.tags : [] };
-      if (S.scan) { const { tags, loose } = S.scan; if (tags.length !== loose.length || new Set(tags).size !== tags.length || !tags.every(f => 'URFDLB'.includes(f) && f)) S.scan.tags = [], S.scan.loose = []; } // saved before sides had names
+      if (old.scan && old.scan.sides && ['new', 'check'].includes(old.scan.purpose) && Object.values(old.scan.sides).every(c => c.length === S.size ** 2) && Object.values(old.scan.read || {}).every(t => typeof t === 'string' && t.length === S.size ** 2 && /^[URFDLB?]+$/.test(t))) S.scan = { purpose: old.scan.purpose, sides: old.scan.sides, read: old.scan.read || {}, fixed: old.scan.fixed || {}, how: old.scan.how === 'photo' ? 'photo' : 'auto', review: !!old.scan.review, unsure: Object.fromEntries([...'URFDLB'].map(f => [f, (Array.isArray(old.scan.unsure?.[f]) ? old.scan.unsure[f] : []).filter(i => Number.isInteger(i) && i >= 0 && i < S.size ** 2)])), phase: 'start', loose: Array.isArray(old.scan.loose) ? old.scan.loose.filter(c => Array.isArray(c) && c.length === S.size ** 2 && c.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))).slice(0, 6) : [] };
       if (old.learned && Object.values(old.learned).every(v => Array.isArray(v) && v.length === 4 && v.every(Number.isFinite))) S.learned = old.learned;
     }
   } catch { /* unreadable saved data: start fresh */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ size: S.size, mode: S.mode, look: S.look, speed: S.speed, slots: S.slots, learned: S.learned, flip: S.flip, hands: S.hands, scan: S.scan && { purpose: S.scan.purpose, sides: S.scan.sides, read: S.scan.read, fixed: S.scan.fixed, how: S.scan.how, loose: S.scan.loose, tags: S.scan.tags, review: S.scan.review, unsure: S.scan.unsure } })); } catch { /* private window */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ size: S.size, mode: S.mode, look: S.look, speed: S.speed, slots: S.slots, learned: S.learned, flip: S.flip, hands: S.hands, scan: S.scan && { purpose: S.scan.purpose, sides: S.scan.sides, read: S.scan.read, fixed: S.scan.fixed, how: S.scan.how, loose: S.scan.loose, review: S.scan.review, unsure: S.scan.unsure } })); } catch { /* private window */ } };
   const CELLS = () => S.size ** 2, MID = () => (CELLS() - 1) / 2;
   const mixed = () => Cube.applyAll(Cube.solvedOf(S.size), Cube.scramble(S.size === 5 ? 60 : 22, Math.random, S.size));
 
@@ -189,42 +188,42 @@
   }
 
   // ---------- scanning
-  // By camera (s.how 'auto'): the page names a side by its middle colour, green first, and the person shows it any way up.
-  // Find follows the cube anywhere in the picture, a count of 3 takes it, and s.loose keeps its measured colours, with
-  // s.tags the side that was asked for. With six, Fit works out how each one is turned, and the person checks all six.
+  // By camera (s.how 'auto'): the person shows the sides in any order and any way up. Find follows the cube anywhere in the
+  // picture, a count of 3 takes it, and s.loose keeps its measured colours. tags() says which side each one is, from the
+  // middle squares. With six, Fit works out how each one is turned, and the person checks all six.
   // By photo (s.how 'photo'): each side is checked in big squares before the next, held as HOW says.
   // Both end in s.read (letters per side), s.sides (measured colours) and s.fixed (squares set by hand). Pictures stay in memory.
   const ORDER = Scan.ORDER, EDGE = { F: 'U', R: 'U', B: 'U', L: 'U', U: 'B', D: 'F' };
   const HOW = {
-    F: 'Hold the cube with yellow on top. Show the green side to the camera.',
+    F: 'Tip the cube so yellow is on top. Show the green side to the camera.',
     R: 'Keep yellow on top. Turn the cube so the orange side faces the camera.',
     B: 'Keep yellow on top. Turn once more, to the blue side.',
     L: 'Keep yellow on top. Turn once more, to the red side.',
-    U: 'Go back to green, then tip the top towards the camera so it sees yellow. Blue is at the top edge.',
+    U: 'Hold the cube so the yellow side faces the camera, with blue at the top edge.',
     D: 'Go back to green, then tip the bottom towards the camera so it sees white. Green is at the top edge.'
   };
   const SURE = 1.5; // how clearly the grid must show when Scan.locate has to find the cube
-  const APART = 12; // how much better another colour must fit the middle square before the page says it is the wrong side
+  const APART = 12; // a middle square may fit its name this much worse than another colour and still count
   const COUNT = 3; // seconds counted down once a side is found, before its picture is taken
   let stream = null, photo = null, tick = 0, calm = 0, frames = [], box = null, reader = new Scan.Reader(S.learned), pics = {}, cameras = [], camera = 0, hold = 0, picked = -1, beat = 0;
   let seen = null, lost = 0, blocked = 0, got = '', loosePics = [];
   let white = null; // {gain, locked, temp} from the paper, kept while the page is open
   const shot = $('shot'), ctx = shot.getContext('2d', { willReadFrequently: true });
-  const wanted = () => S.scan.redo || ORDER.find(f => !S.scan.read[f] && !S.scan.tags.includes(f));
+  const wanted = () => S.scan.redo || ORDER.find(f => !S.scan.read[f]);
   const complete = () => ORDER.every(f => S.scan.read[f]);
   const letters = () => Cube.FACES.split('').map(f => S.scan.read[f]).join('');
   const base = f => Cube.FACES.indexOf(f) * CELLS();
 
-  function newScan(purpose) { S.scan = { purpose, sides: {}, read: {}, fixed: {}, loose: [], tags: [], phase: 'start' }; pics = {}; loosePics = []; reader = new Scan.Reader(S.learned); picked = -1; save(); }
-  // Tell the reader this cube's own colours: every square of a finished side, and the middle of each side just taken.
-  function teachAll(learned) { const s = S.scan; reader = new Scan.Reader(learned); for (const f of ORDER) if (s.sides[f] && s.read[f]) reader.teach(f, s.sides[f], s.read[f]); s.loose.forEach((c, i) => reader.teach(s.tags[i], [c[MID()]], [s.tags[i]])); }
+  function newScan(purpose) { S.scan = { purpose, sides: {}, read: {}, fixed: {}, loose: [], phase: 'start' }; pics = {}; loosePics = []; reader = new Scan.Reader(S.learned); picked = -1; save(); }
+  // Tell the reader this cube's own colours: every square of a finished side.
+  function teachAll(learned) { const s = S.scan; reader = new Scan.Reader(learned); for (const f of ORDER) if (s.sides[f] && s.read[f]) reader.teach(f, s.sides[f], s.read[f]); }
   function wakeScan() { teachAll(S.learned); if (complete()) S.scan.phase = S.scan.review ? 'review' : 'edit', S.scan.view = 'F'; }
   function setSize(n) { if (n === S.size) return; closeCamera(); S.size = n; S.scan = null; $('report').hidden = true; save(); route(); }
   function closeCamera() { noCount(); clearInterval(tick); tick = 0; if (stream) for (const t of stream.getTracks()) t.stop(); stream = null; $('video').srcObject = null; $('stage').classList.remove('steady'); }
 
   async function openCamera(next) {
     const s = S.scan; s.error = ''; s.how = 'auto';
-    if (!complete()) { for (const f of ORDER) if (s.sides[f] && s.read[f] && !s.tags.includes(f)) { s.loose.push(s.sides[f]); s.tags.push(f); loosePics[s.loose.length - 1] = pics[f]; } s.sides = {}; s.read = {}; s.fixed = {}; s.redo = null; } // some sides came from photos
+    if (!complete()) { for (const f of ORDER) if (s.sides[f] && s.read[f] && s.loose.length < 6) { s.loose.push(s.sides[f]); loosePics[s.loose.length - 1] = pics[f]; } s.sides = {}; s.read = {}; s.fixed = {}; s.redo = null; } // some sides came from photos
     save();
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
@@ -330,8 +329,13 @@
   // looseWhite: the paper, unless the camera has drifted away from it.
   const looseWhite = c => white && (white.locked || new Scan.Reader().rank(Scan.balance(c[MID()], white.gain))[0][1] <= new Scan.Reader().rank(c[MID()])[0][1] + 6) ? c.map(p => Scan.balance(p, white.gain)) : c;
   const plainRead = c => { const q = new Scan.Reader(S.learned); return c.map(p => q.rank(p)[0][0]); };
-  // The colour this middle square clearly has, if that is not the one asked for. Close calls pass: the person was told which side to show.
-  const wrongSide = (c, f) => { const l = reader.rank(c[MID()]); return l.find(x => x[0] === f)[1] - l[0][1] > APART ? l[0][0] : null; };
+  const nameAll = list => Fit.names(list.map(c => c[MID()]), S.learned), tags = () => nameAll(S.scan.loose).names;
+  // Which side is this one? All the sides taken are named together, so an orange one that passed for red moves over when the
+  // real red one comes. sure: false when its colour is already there, and calling one of the two something else is a stretch.
+  function whichSide(c) {
+    const s = S.scan, one = onlyOne(); if (one) { const l = reader.rank(c[MID()]); return { side: l[0][0], sure: l.find(x => x[0] === one)[1] - l[0][1] <= APART }; }
+    const was = nameAll(s.loose), now = nameAll([...s.loose, c]), like = x => new Scan.Reader(S.learned).rank(x[MID()])[0][0], looks = like(c), sure = !s.loose.some(x => like(x) === looks) || Math.max(...now.off) <= Math.max(APART, ...was.off); return { side: sure ? now.names.at(-1) : looks, sure };
+  }
   function watch() {
     const v = $('video'), s = S.scan; if (!v.videoWidth || s?.phase !== 'live') return;
     const img = paintWhole(v, v.videoWidth, v.videoHeight), was = seen, grid = $('gridlines'); beat++; seen = findCube(img, was); grid.hidden = !seen?.sure;
@@ -339,23 +343,28 @@
     lost = 0; showQuad(seen.quad); const cell = Math.hypot(seen.quad[0][0] - seen.quad[1][0], seen.quad[0][1] - seen.quad[1][1]) / S.size;
     const now = looseWhite(readQuad(img, seen.quad)), before = frames[frames.length - 1]; chips(plainRead(now));
     const moved = before ? now.reduce((m, p, i) => m + Math.max(...p.map((x, k) => Math.abs(x - before[i][k]))), 0) / CELLS() : 99, slid = was?.sure ? Math.max(...seen.quad.map((p, i) => Math.hypot(p[0] - was.quad[i][0], p[1] - was.quad[i][1]))) : 99;
-    const still = moved < 14 && slid < Math.max(3.5, cell * 0.2), old = s.loose.some(c => Fit.alike(c, now)), covered = seen.bad.filter(i => i !== MID()).length;
+    const still = moved < 14 && slid < Math.max(3.5, cell * 0.2), at = s.loose.findIndex(c => Fit.alike(c, now)), old = at >= 0, covered = seen.bad.filter(i => i !== MID()).length;
     if (!still) frames = []; frames = frames.concat([now]).slice(-5); blocked = !old && covered ? blocked + 1 : 0;
     // A shiny square or a logo can look covered for ever, so one or two are let through after a while.
     calm = !old && still && (!covered || (covered < 3 && blocked > 15)) && Date.now() > hold ? calm + 1 : 0; $('stage').classList.toggle('steady', calm > 1); if (!old || Date.now() > hold + 2000) got = '';
-    const f = wanted(), other = f && !old && still && wrongSide(now, f);
-    $('hint').textContent = got || (other ? `This looks like the ${NAME[other]} side. Show the ${NAME[f]} one, or press Scan now if this is right.` : old && f ? `I have this side. Show me the ${NAME[f]} one.` : blocked > 8 ? 'Something covers a square. Hold the cube by its edges.' : due || calm > 1 ? 'Hold still' : '');
-    if (countdown(!old && !other && (!covered || (covered < 3 && blocked > 15)) && Date.now() > hold, calm > 2, now) && f) take();
+    const one = onlyOne(), full = !one && s.loose.length > 5, is = old || full ? null : whichSide(now), name = is && NAME[is.side]; shownAgain = old && !got ? at : -1; markAgain();
+    $('hint').textContent = got || (old && !full ? `I already have the ${NAME[tags()[at]]} side. ${toGo()}` : is && !is.sure && still ? (one ? `This looks like the ${name} side. Show the ${NAME[one]} one.` : `I already have a ${name} side. If this is a different one, press Scan now.`) : blocked > 8 ? 'Something covers a square. Hold the cube by its edges.' : due ? `${cap(name || '')} side. Hold still` : calm > 1 ? 'Hold still' : '');
+    if (countdown(is?.sure && (!covered || (covered < 3 && blocked > 15)) && Date.now() > hold, calm > 2, now)) take();
   }
+  let shownAgain = -1; // the side already taken that is being shown again
+  const markAgain = () => [...$('slots').children].forEach(b => b.classList.toggle('again', shownAgain >= 0 && b.dataset.k === String(shownAgain)));
+  const toGo = () => { const t = tags(), left = ORDER.filter(f => !t.includes(f)).map(f => NAME[f]); return `Still to go: ${left.length > 1 ? `${left.slice(0, -1).join(', ')} and ${left.at(-1)}` : left[0]}.`; };
   const onlyOne = () => S.scan.redo && complete() ? S.scan.redo : null; // one side again, with the other five done
+  // By the count, or by the Scan now button. The button skips the wait, not the look at which side this is.
   function take() {
-    noCount(); const s = S.scan, one = onlyOne(), f = wanted(); if (!f) return; if (!seen?.quad) { got = $('hint').textContent = 'I need to see a whole side first.'; return; }
-    let colours = looseWhite(readQuad(ctx.getImageData(0, 0, shot.width, shot.height), seen.quad)); if (s.loose.some(c => Fit.alike(c, colours))) { $('hint').textContent = `I have this side. Show me the ${NAME[f]} one.`; return; }
+    noCount(); const s = S.scan, one = onlyOne(); if (!one && s.loose.length > 5) return; if (!seen?.quad) { got = $('hint').textContent = 'I need to see a whole side first.'; return; }
+    let colours = looseWhite(readQuad(ctx.getImageData(0, 0, shot.width, shot.height), seen.quad)); const at = one ? -1 : s.loose.findIndex(c => Fit.alike(c, colours)); if (at >= 0) { $('hint').textContent = `I already have the ${NAME[tags()[at]]} side. ${toGo()}`; return; }
+    if (one) { const twin = ORDER.find(f => f !== one && s.sides[f] && Fit.alike(s.sides[f], colours)); if (twin) { $('hint').textContent = `This is the ${NAME[twin]} side. Show the ${NAME[one]} one.`; return; } }
     if (frames.length > 2) colours = colours.map((_, i) => [0, 1, 2].map(k => frames.reduce((a, c) => a + c[i][k], 0) / frames.length));
     const flat = Find.straighten(ctx.getImageData(0, 0, shot.width, shot.height), seen.quad, 480), pic = document.createElement('canvas'); pic.width = pic.height = 480; const g = pic.getContext('2d'), d = g.createImageData(480, 480); d.data.set(flat.data); g.putImageData(d, 0, 0);
     if (one) return replaceSide(one, colours.map(p => p.map(Math.round)), pic);
-    s.loose.push(colours.map(p => p.map(Math.round))); s.tags.push(f); reader.teach(f, [colours[MID()]], [f]); loosePics[s.loose.length - 1] = pic; calm = blocked = 0; frames = []; hold = Date.now() + 500;
-    if (s.loose.length === 6) return fitTogether(); got = `Got it. Now the ${NAME[wanted()]} side.`; $('hint').textContent = got; save(); drawScan();
+    s.loose.push(colours.map(p => p.map(Math.round))); loosePics[s.loose.length - 1] = pic; calm = blocked = 0; frames = []; hold = Date.now() + 500;
+    if (s.loose.length === 6) return fitTogether(); got = `Got the ${NAME[tags().at(-1)]} side. ${toGo()}`; $('hint').textContent = got; save(); drawScan();
   }
   // One side taken again: the other five say which way round it goes. When they cannot, the old reading does.
   function replaceSide(f, colours, pic) {
@@ -369,7 +378,7 @@
   // A camera scan ends here: all six sides together, and nothing goes on until the person says they are right.
   function showSix() { const s = S.scan; s.review = true; s.redo = null; s.confirm = false; s.wasComplete = true; s.phase = 'review'; s.doubt = []; s.undo = null; picked = -1; save(); drawScan(); }
   function sixOk() { const s = S.scan; s.review = false; s.unsure = {}; s.view = 'F'; finishSides(); }
-  function dropLoose(i) { loosePics.length = S.scan.loose.length; S.scan.loose.splice(i, 1); reader.forget(S.scan.tags.splice(i, 1)[0]); loosePics.splice(i, 1); S.scan.double = null; got = ''; frames = []; calm = 0; save(); drawScan(); }
+  function dropLoose(i) { loosePics.length = S.scan.loose.length; S.scan.loose.splice(i, 1); loosePics.splice(i, 1); S.scan.double = null; got = ''; frames = []; calm = 0; save(); drawScan(); }
   // All six are in: name them, turn them and join them. Fit goes by the colours, so one taken under the wrong name does no harm.
   function fitTogether(anyway) {
     const s = S.scan; let r = Fit.assemble(s.loose, S.learned); s.double = null;
@@ -382,7 +391,7 @@
   }
   function settle(c, unsure) {
     const s = S.scan; closeCamera(); [...Cube.FACES].forEach((f, i) => { const k = c.order[i], pic = loosePics[k]; s.sides[f] = Fit.spin(s.loose[k], c.turns[i]); s.read[f] = c.state.slice(base(f), base(f) + CELLS()); delete pics[f]; if (pic) pics[f] = turnPic(pic, c.turns[i]); });
-    s.fixed = {}; s.loose = []; s.tags = []; loosePics = []; s.left = null; s.redo = null; s.view = 'F'; picked = -1; for (const f of ORDER) reader.teach(f, s.sides[f], s.read[f]);
+    s.fixed = {}; s.loose = []; loosePics = []; s.left = null; s.redo = null; s.view = 'F'; picked = -1; for (const f of ORDER) reader.teach(f, s.sides[f], s.read[f]);
     // The person did not check each side, so point at the squares worth a look.
     s.unsure = {}; for (const f of ORDER) s.unsure[f] = doubts(f, c.changed);
     const note = s.note || ''; if (unsure) finishSides(); s.note = note || s.note; showSix();
@@ -437,11 +446,11 @@
   function startCube(st, mode, practice) { S.cube = st; S.practice = practice; S.plans = {}; S.lastPlayed = null; S.scan = null; $('report').hidden = true; S.mode = mode; save(); go(mode); }
 
   function drawScan() {
-    const s = S.scan, live = s.phase === 'live', edit = s.phase === 'edit', pic = s.phase === 'photo', f = edit || s.phase === 'review' ? s.view || 'F' : wanted() || (live ? null : 'F'), check = s.purpose === 'check', name = NAME[f], act = []; let html = '', flags = edit ? (s.doubt || []).map(i => base(f) + i) : [];
+    const s = S.scan, live = s.phase === 'live', edit = s.phase === 'edit', pic = s.phase === 'photo', f = edit || s.phase === 'review' ? s.view || 'F' : wanted() || 'F', check = s.purpose === 'check', name = NAME[f], act = []; let html = '', flags = edit ? (s.doubt || []).map(i => base(f) + i) : [];
     const big = 8 - S.size, stopAll = () => { closeCamera(); s.phase = 'start'; photo = null; drawScan(); };
     if (s.phase === 'start') {
-      const have = ORDER.filter(x => s.read[x] || s.tags.includes(x)).length;
-      html = `<h1>${check ? 'Let me see your cube' : `Scan your ${S.size}x${S.size}`}</h1><p>${check ? 'Scan all six sides as the cube is now. I will compare it with where you should be and look for the wrong turn.' : 'I tell you which side to show: green, then orange, then blue and so on. Go by the middle square.'}</p><p class="small">Hold each side any way up. I work out how they fit together, and you check all six at the end.</p>`;
+      const have = ORDER.filter(x => s.read[x]).length || s.loose.length;
+      html = `<h1>${check ? 'Let me see your cube' : `Scan your ${S.size}x${S.size}`}</h1><p>${check ? 'Scan all six sides as the cube is now. I will compare it with where you should be and look for the wrong turn.' : 'Show me the six sides in any order. I tick off each one by its middle square, so you never scan a side twice.'}</p><p class="small">Hold each side any way up. I work out how they fit together, and you check all six at the end.</p>`;
       if (have) html += `<p class="small">${plural(have, 'side')} already scanned.</p>`;
       if (s.error) html += `<p class="warn">${esc(s.error)}</p>`;
       act.push([have ? 'Carry on with the camera' : 'Start the camera', () => openCamera(), 1], ['Use photos instead', () => { s.how = s.phase = 'photo'; photo = null; drawScan(); }], ['Paint the colours by hand', () => { for (const x of ORDER) s.read[x] ||= '?'.repeat(MID()) + x + '?'.repeat(MID()); s.phase = 'edit'; s.wasComplete = true; s.view = openSide() || 'F'; picked = s.read[s.view].indexOf('?'); drawScan(); }]);
@@ -449,8 +458,9 @@
       else { if (S.practice) act.push(['Make a practice mistake for me', () => practiceSlip()]); act.push(['Never mind, go back', () => { S.scan = null; save(); go(S.mode); }]); }
     } else if (live) {
       const one = onlyOne(), d = s.double, taken = s.loose.length;
-      html = d ? `<h1>Two sides look ${NAME[d[2]]}</h1><p>I may have taken the same side twice, so the cube does not fit together. Tap the picture that is wrong below, and I will ask for that side again.</p>`
-        : `<h1>Show the ${name} side</h1><p>The one with ${name} in the middle, any way up. Hold it still for the count of 3.${one ? ' I keep the other five.' : ''}</p>${taken ? `<p>${taken} of 6 taken. Tap a picture below to take it again.</p>` : ''}`;
+      html = d ? `<h1>Two sides look ${NAME[d[2]]}</h1><p>I may have taken the same side twice, so the cube does not fit together. Tap the picture that is wrong, then show me the missing side.</p>`
+        : one ? `<h1>Show the ${name} side</h1><p>Any way up. Hold it still for the count of 3. I keep the other five.</p>`
+          : `<h1>Show me any side</h1><p>Any order, any way up. Hold each side still for the count of 3, and I tick it off.</p><p>${taken ? `${taken} of 6 scanned. Tap a picture to take that side again.` : 'Six sides to go.'}</p>`;
       html += `<p class="small">${!white ? 'Colours read wrong? Set white with a sheet of paper.' : white.locked ? 'White is set, and the camera is holding it.' : 'White is set. This camera still adjusts itself, so set it again if the light changes.'}</p>`;
       if (d) act.push(['Use them anyway', () => fitTogether(true)]);
       if (cameras.length > 1) act.push(['Switch camera', () => openCamera(true)]); act.push([white ? 'Set white again' : 'Set white with paper', startPaper]); if (white) act.push(['Remove the white setting', () => { if (white.locked) freeWhite(); const g = white.gain.map(x => 1 / x); s.loose = s.loose.map(c => c.map(p => Scan.balance(p, g).map(Math.round))); for (const x in s.sides) s.sides[x] = s.sides[x].map(p => Scan.balance(p, g).map(Math.round)); white = null; teachAll(); drawScan(); }]); act.push(['Flip the picture', () => { flipAll(); drawScan(); }], one ? ['Keep the old picture', () => { closeCamera(); showSix(); }] : ['Stop the camera', stopAll]);
@@ -503,10 +513,10 @@
 
     // A new step starts at the top of its words.
     const step = s.phase + (live ? '' : f) + !!s.confirm; if (s.step !== step) { s.step = step; window.scrollTo(0, 0); document.querySelector('.side').scrollTop = 0; }
-    $('snap').hidden = !live; const six = s.phase === 'review'; $('six').hidden = !six; $('frame').hidden = $('edgeTop').hidden = six; $('net').hidden = six;
+    $('snap').hidden = !live; const six = s.phase === 'review'; $('six').hidden = !six; $('frame').hidden = six; const row = live && !onlyOne(); $('edgeTop').hidden = six || row; $('net').hidden = six || row; $('slots').hidden = !row; if (row) drawSlots();
     if (six) $('six').replaceChildren(...ORDER.map(sideCard));
     // The big picture
-    $('scan').style.setProperty('--n', S.size); const strip = live ? f || s.double?.[2] : EDGE[f]; $('edgeTop').style.setProperty('--edge', PAINT[strip]); $('edgeTop').style.setProperty('--onedge', ink(strip)); $('edgeTop').textContent = !live ? `${cap(NAME[strip])} on this edge` : f ? `Show the ${name} side` : `Two sides look ${NAME[strip]}`;
+    $('scan').style.setProperty('--n', S.size); const strip = live ? f : EDGE[f]; $('edgeTop').style.setProperty('--edge', PAINT[strip]); $('edgeTop').style.setProperty('--onedge', ink(strip)); $('edgeTop').textContent = live ? `Show the ${name} side` : `${cap(NAME[strip])} on this edge`;
     const paper = s.phase === 'white'; $('stage').classList.toggle('paper', paper); $('edgeTop').classList.toggle('ask', live); $('edgeTop').style.visibility = paper || s.phase === 'choose' || s.phase === 'start' ? 'hidden' : '';
     const showing = live || edit || (pic && photo), grid = $('gridlines'); grid.hidden = !showing || (live && !seen?.sure); $('shot').hidden = !(live || paper || (pic && photo) || (edit && pics[f])); $('photoTools').hidden = !(pic && photo);
     $('stage').classList.toggle('edit', edit); $('stage').classList.toggle('bare', edit && !pics[f]); if (!live) { canvas(480, 480); $('stage').classList.remove('steady'); $('hint').textContent = ''; }
@@ -520,13 +530,22 @@
     $('palette').hidden = !edit; $('palette').innerHTML = Cube.FACES.split('').map(c => `<button ${picked < 0 ? 'disabled' : ''} aria-label="${NAME[c]}" title="${NAME[c]}" data-f="${c}" style="--c:${PAINT[c]}"></button>`).join('');
     // The small map of all six sides: tap one to open it.
     const spot = { U: '1/2', L: '2/1', F: '2/2', R: '2/3', B: '2/4', D: '3/2' };
-    const tiles = s.phase === 'choose' ? [...Fit.question(s.left).looks.keys()].map(t => [...t]) : null, row = live && !onlyOne(); $('net').className = tiles || row ? 'loose' : '';
+    const tiles = s.phase === 'choose' ? [...Fit.question(s.left).looks.keys()].map(t => [...t]) : null; $('net').className = tiles ? 'loose' : '';
     if (tiles) { $('net').innerHTML = tiles.map((t, k) => `<button class="face" data-k="${k}" aria-label="Choice ${k + 1}">${t.map(l => `<i style="--c:${PAINT[l]}"></i>`).join('')}</button>`).join(''); return; }
-    // During the scan: the six sides in the order they are asked for, the next one marked.
-    if (row) {
-      $('net').innerHTML = ORDER.map(x => { const k = s.tags.indexOf(x), t = k < 0 ? null : plainRead(s.loose[k]), dots = Array.from({ length: CELLS() }, (_, i) => `<i style="--c:${PAINT[i === MID() ? x : t?.[i] || '?']}"></i>`).join(''); return t ? `<button class="face ${s.double?.slice(0, 2).includes(k) ? 'doubt' : ''}" data-k="${k}" aria-label="Take the ${NAME[x]} side again">${dots}</button>` : `<span class="face ${x === f ? 'want' : ''}">${dots}</span>`; }).join(''); return;
-    }
     $('net').innerHTML = Cube.FACES.split('').map(x => `<button class="face ${x === f && s.phase !== 'start' ? 'want' : ''} ${flags.some(i => Math.floor(i / CELLS()) === Cube.FACES.indexOf(x)) && !s.confirm ? 'doubt' : ''}" data-f="${x}" ${s.read[x] && !s.confirm ? '' : 'disabled'} aria-label="Open the ${NAME[x]} side" style="grid-area:${spot[x]}">${Array.from({ length: CELLS() }, (_, i) => `<i style="--c:${PAINT[s.read[x]?.[i] || (i === MID() ? x : '?')]}"></i>`).join('')}</button>`).join('');
+  }
+  // The checklist during a scan: six boxes that never leave the screen, ticked and with the picture once a side is taken.
+  function drawSlots() {
+    const s = S.scan, t = tags(), n = S.size;
+    $('slots').replaceChildren(...ORDER.map(f => {
+      const k = t.indexOf(f), b = document.createElement(k < 0 ? 'span' : 'button'), c = document.createElement('canvas'), g = c.getContext('2d'), tick = document.createElement('i'); c.width = c.height = 150;
+      if (k < 0) { g.fillStyle = PAINT[f]; g.fillRect(36, 36, 50, 50); g.strokeRect(36.5, 36.5, 49, 49); }
+      else if (loosePics[k]) g.drawImage(loosePics[k], 0, 0, 150, 150);
+      else { g.fillStyle = '#000'; g.fillRect(0, 0, 150, 150); plainRead(s.loose[k]).forEach((l, i) => { const w = 150 / n; g.fillStyle = PAINT[i === MID() ? f : l]; g.fillRect(i % n * w + 1.5, Math.floor(i / n) * w + 1.5, w - 3, w - 3); }); }
+      tick.textContent = k < 0 ? '' : '✓'; b.className = (k < 0 ? '' : 'done') + (s.double?.slice(0, 2).includes(k) ? ' doubt' : ''); b.dataset.f = f;
+      if (k < 0) { b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${cap(NAME[f])} side, not scanned yet`); } else { b.dataset.k = k; b.title = b.ariaLabel = `${cap(NAME[f])} side scanned. Take it again`; b.onclick = () => dropLoose(k); }
+      b.append(c, tick); return b;
+    })); markAgain();
   }
   // One of the six at the end of a camera scan: the picture with the reading on it, or just the reading after a reload.
   function sideCard(f) {
@@ -545,7 +564,7 @@
   $('gridlines').onclick = e => { const i = [...$('gridlines').children].indexOf(e.target); if (S.scan?.phase !== 'edit' || i < 0 || i === MID()) return; picked = i; drawScan(); $('gridlines').children[i].focus({ preventScroll: true }); };
   $('palette').onclick = e => { const f = e.target.dataset.f; if (f) setSquare(f); };
   $('net').addEventListener('click', e => {
-    const k = e.target.closest('[data-k]')?.dataset.k, s = S.scan; if (k === undefined || !s) return; e.stopImmediatePropagation(); if (s.phase === 'live') return dropLoose(+k);
+    const k = e.target.closest('[data-k]')?.dataset.k, s = S.scan; if (k === undefined || !s) return; e.stopImmediatePropagation();
     s.left = [...Fit.question(s.left).looks.values()][+k]; if (s.left.length === 1) settle(s.left[0]); else { save(); drawScan(); }
   });
   $('net').onclick = e => { const f = e.target.closest('.face')?.dataset.f, s = S.scan; if (!f || !s.read[f]) return; if (s.phase === 'live' || s.phase === 'white') closeCamera(); s.phase = 'edit'; s.view = f; s.doubt = s.unsure?.[f] || []; picked = s.read[f].indexOf('?'); drawScan(); };
